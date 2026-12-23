@@ -1,0 +1,18 @@
+[GLOBAL]
+DEBUG=1
+;0=none - 1=only error - 2=verbose
+LOG=2
+;0=none - 1=reboot - 2=only service
+REBOOT=1
+IP_SERVER=server.example.org
+PORT_SERVER=5040
+ID_NODE=000000000001
+SHM_READ_PATH=/tmp/shm/reads
+SHM_WRITE_PATH=/tmp/shm/writes
+SHM_SEND_PATH=/tmp/shm/send
+LOG_PATH=/tmp
+;0=none - 1=only local - 2=only remote - 3=local and remote
+STORE=2
+DB_PATH=/opt/redGrid/store_srv/node_db
+COM_PORT=4000
+COM_PATH=/root

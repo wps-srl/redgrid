@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+build/
+deps/
+html/
+*.o
+*.a
+*.shm
+*.log
+node_db
+# real configurations hold passwords and addresses: only *.example is versioned
+*.ini
+dbParameters
+serverAddress.txt
+shmParameters
+!third_party/**
+!web/plugins/**
+.vscode/
+.idea/

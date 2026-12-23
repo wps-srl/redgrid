@@ -1,0 +1,9 @@
+host:localhost
+user:redgrid_user
+password:CHANGE_ME
+namedb:redgrid
+url:http://redgrid.example.org/redGrid
+registration:off
+api_key:
+vpn_lookup_url:
+google_maps_key:

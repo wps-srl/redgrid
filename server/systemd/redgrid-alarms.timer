@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+[Unit]
+Description=redGrid: notifies the new events every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

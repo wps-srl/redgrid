@@ -1,0 +1,67 @@
+; Modbus RTU service: reads and writes the registers of devices on a serial line
+
+[GLOBAL]
+DEBUG=1
+LOG=2
+CYCLETIME=1000
+; attempts before a read fails or a write is dropped
+N_POLL_TRIES=2
+; N_CYCLES = N_R_CYCLES + N_W_CYCLES = number of [Rn] sections
+N_CYCLES=3
+N_R_CYCLES=1
+N_W_CYCLES=2
+; number of [SLAVEn] sections, at least 1
+N_SLAVES=1
+ID_NODE=000000000001
+READ_LOG_PATH=/tmp/mb_rtu.log
+LOG_PATH=/opt/redGrid/log/mb_000000000001.log
+SHM_READ_PATH=/opt/redGrid/store/shm/reads/mb_000000000001_r.shm
+SHM_WRITE_PATH=/opt/redGrid/store/shm/writes/mb_000000000001_w.shm
+METER_PATH=/opt/redGrid/store/
+
+[TTY]
+DEVICENAME=/dev/ttyUSB0
+BAUDRATE=9600
+BITS=8
+STOPBITS=1
+PARITY=NONE
+
+; A device and the block of registers read from it at each cycle.
+; ZERO_BASED=YES: register 1 of the manual is sent as 0 (the usual case)
+; ZERO_BASED=NO: numbers are sent as they are
+[SLAVE1]
+SLAVE_ADR=11
+FUN=3
+START_ADR=1
+TOT_REG=20
+ZERO_BASED=YES
+
+; reading: FUN from 1 to 4, START_ADR inside the block of the device
+[R1]
+PORT=MR1
+LABEL=Example
+SLAVE_LABEL=SLAVE1
+START_ADR=11
+FUN=3
+DATA=w
+N_REG=1
+CORR=1
+OFFSET=0
+STORE=avg
+
+; writing a register: FUN=6, whole numbers from -32768 to 65535.
+; CORR and OFFSET are not applied to writes
+[R2]
+PORT=MR2
+LABEL=Example
+SLAVE_LABEL=SLAVE1
+START_ADR=14
+FUN=6
+
+; writing a coil: FUN=5, 0 is off and any other number is on
+[R3]
+PORT=MR3
+LABEL=Example
+SLAVE_LABEL=SLAVE1
+START_ADR=3
+FUN=5

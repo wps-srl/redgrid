@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+# /etc/init.d/redgrid
+
+
+# . /etc/rc.d/init.d/functions  # uncomment/modify for your killproc
+
+### BEGIN INIT INFO
+# Provides: redgrid
+# Required-Start:
+# Required-Stop:
+# Should-Start:
+# Should-Stop:
+# Default-Stat: 2 3 4 5
+# Default-Stop: 0 1 6
+# Short-Description: Start and stop redgrid
+# Description: redgrid
+### END INIT INFO 
+
+#exec > /tmp/redgrid 2>&1
+#echo $1
+
+exec 2> /dev/null
+exec > /dev/null
+
+case "$1" in
+  start)
+	echo "Starting redgrid..."
+	/opt/redGrid/start_acquisition &
+	/opt/redGrid/start_realtime_srv &
+	/opt/redGrid/start_store_srv &
+	/opt/redGrid/start_com_srv &
+	/opt/redGrid/start_instant_srv &
+	echo "done"
+	;;
+  stop)
+	echo "Stopping redgrid..."
+	killall  start_acquisition
+	killall  start_realtime_srv
+	killall  start_store_srv
+	killall  start_instant_srv
+	killall  com_srv
+	killall  weigher_srv
+	killall  opcua_srv
+	killall  mb_tcp_srv
+	killall  mb_rtu_srv
+	killall  sleep
+	echo "done"
+    ;;
+  *)
+    echo "Usage: /etc/init.d/redgrid {start|stop}"
+    exit 1
+    ;;
+esac
+
+exit 0

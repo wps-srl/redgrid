@@ -1,0 +1,5 @@
+USERNAME="user@example.org"
+PASSWORD="CHANGE_ME"
+HOST="smtp.example.org"
+PORT="587"
+ENCRYPTION="tls"

@@ -1,0 +1,319 @@
+/*
+ * SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+/**
+ * @file
+ * @brief Sends the current values to the server.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <dirent.h>
+#include <time.h>
+#include "shmlib.h"
+#include "iniparser.h"
+
+#define MAXBUF 2000
+
+
+typedef struct
+{
+
+    char uid[64];
+    char c_read[64];        //value read, without correction and offset
+    char c_instant[64];     //last value read, with correction and offset
+    char c_sum[64];         // sum of the values used to compute the average
+    char c_avg[64];         // average of the values
+    int  c_counter;         //counter of the samples read
+    char c_store[64];       //value to be stored
+    int error;
+
+
+} shmdatastruct;
+
+typedef struct    //DATA STRUCTURE OF THE SHARED MEMORY CONTENT
+{
+    int n_data;
+    shmdatastruct data[256];
+
+} shmstruct;
+
+char addressServer[64];
+char ipServer[16];
+int serversocket=-1;
+int sendsocket=-1;
+int portServer=-1;
+char nodeid[64];
+char log_path[128];
+int log_level=0;
+char logString[400];
+
+int debug;
+char shmfolder[128] = "shm";
+
+
+void writeLog(char* string, int type){
+
+
+    FILE *fp;
+    struct tm *timeinfo;
+    time_t rawtime;
+    char timestamp[64];
+    time ( &rawtime );
+    char stringToWrite[512];
+
+    timeinfo = localtime(&rawtime);
+    strftime(timestamp, 64, "%Y-%m-%d %H:%M:%S", timeinfo);
+
+
+    if(log_level>=type){
+
+        if(type==1)
+            sprintf(stringToWrite,"[%s] [error] %s\n", timestamp,string);
+        else
+             sprintf(stringToWrite,"[%s] [warning] %s\n", timestamp, string);
+
+
+        fp = fopen(log_path, "a");
+        fprintf(fp, stringToWrite);
+        fclose(fp);
+    }
+
+
+}
+
+
+// get the server ip from the dns name set in the global configuration file
+int getServerIp ()
+{
+
+    FILE *fp;
+    char result[20];
+    int i;
+    char c;
+    char command[128];
+
+    sprintf(command,"ping -q -c 1 -t 1 -w 1 -W 1 %s | grep PING | sed -e \"s/).*//\" | sed -e \"s/.*(//\"",addressServer);
+
+    fp = popen(command, "r");
+
+    if(!fp)
+    {
+        writeLog("[getServerIp()] Unable to run the ping command",1);
+        return -1;
+    }
+
+    i = 0;
+    while((c = fgetc(fp)) != EOF)
+    {
+        result[i] = c;
+        i++;
+    }
+    result[i-1] = '\0';
+
+    if (strstr(result, ".") == NULL) {
+        sprintf(logString,"[getServerIp()] Host %s unreachable",addressServer);
+        writeLog(logString,1);
+        return -1;
+    }
+
+
+    sprintf(ipServer,"%s",result);
+
+    pclose(fp);
+
+    return 1;
+
+}
+
+//open the connection to the remote server
+int connect_socket_server(char* address, int port_name)
+{
+
+    int client_socket;
+    struct sockaddr_in server_addr;
+
+
+    sprintf(logString,"[connect_socket_server()] Connecting to socket %s %d",address,port_name);
+    writeLog(logString,2);
+
+
+    if ((client_socket = socket(AF_INET, SOCK_STREAM, 0)) == -1)
+    {
+        writeLog("[connect_socket_server()] Error creating the socket",1);
+        return -1;
+    }
+
+
+
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(port_name);
+    server_addr.sin_addr.s_addr = inet_addr(address);
+
+    struct timeval tv;
+    int t = 1;
+
+    tv.tv_sec = 10;  /* 30 Secs Timeout */
+    tv.tv_usec = 0;  // Not init'ing this can cause strange errors
+
+    setsockopt(client_socket, SOL_SOCKET, SO_RCVTIMEO, (char *)&tv,sizeof(struct timeval));
+    setsockopt(client_socket, SOL_SOCKET, SO_SNDTIMEO, (char *)&tv,sizeof(struct timeval));
+    setsockopt(client_socket, SOL_SOCKET,SO_REUSEADDR,&t,sizeof(int));
+
+    /* connect the socket to the server*/
+    if ((connect(client_socket, (struct sockaddr *)&server_addr, sizeof(server_addr))) == -1)
+    {
+        sprintf(logString,"[connect_socket_server()] Timeout connecting to socket %s %d",address,port_name);
+        writeLog(logString,1);
+        return -1;
+    }
+
+    sprintf(logString,"[connect_socket_server()] Socket %d connected to %s %d",client_socket, address,port_name);
+    writeLog(logString,2);
+
+
+    return client_socket;
+
+}
+
+
+//send the data to the remote server
+// the result stays valid until the next call
+char* send_socket_server(char* command)
+{
+
+    size_t msglen;
+    int retcode;
+    static __thread char buffer[MAXBUF];
+
+    buffer[0]='\0';
+    msglen = strlen(command)+1;
+
+
+    if(serversocket>0)
+    {
+
+        retcode = send(serversocket, command, msglen,MSG_NOSIGNAL);
+
+        if(retcode==-1)
+        {
+            sprintf(logString,"[send_socket_server()] Unable to send data to socket %d",serversocket);
+            writeLog(logString,1);
+            return "NR";//socket = connect_socket(address,port_name,mac);
+
+        }
+        else
+        {
+
+            command[strlen(command)-1]=0;
+            sprintf(logString,"[send_socket_server()] Sent %d (of %u) bytes on socket %d: %s",retcode, (unsigned) msglen, serversocket, command);
+            writeLog(logString,2);
+
+
+            if((retcode = recv(serversocket, buffer, MAXBUF-1, 0)) > 0)
+            {
+                buffer[retcode] = '\0'; /*buffer must be a string*/
+                sprintf(logString,"[send_socket_server()] Received %d bytes from socket %d: %s",retcode, serversocket, buffer);
+                writeLog(logString,2);
+                return buffer;
+            }
+            else
+            {
+                sprintf(logString,"[send_socket_server()] Error receiving data from socket %d", serversocket);
+                writeLog(logString,1);
+                return "NR";
+            };
+
+        }
+
+    }
+    else return "NR";
+
+}
+
+//read the global parameters needed to send the data
+int init(int ac, char **av)
+{
+    if (ac != 2)
+    {
+        printf("usage: %s inifile\n", av[0]);
+        return -1;
+    }
+
+
+    dictionary  *   ini ;
+    ini=iniparser_load(av[1]);
+
+    if (ini==NULL) return -1;
+    //rlsleep(500);
+    debug = iniparser_getint(ini, "GLOBAL:DEBUG", -1);
+    sprintf(addressServer,"%s",iniparser_getstring(ini, "GLOBAL:IP_SERVER", NULL));
+    portServer = iniparser_getint(ini, "GLOBAL:PORT_SERVER", -1);
+    sprintf(shmfolder, "%s",iniparser_getstring(ini, "GLOBAL:SHM_READ_PATH", NULL));
+    sprintf(nodeid,"%s",iniparser_getstring(ini, "GLOBAL:ID_NODE", NULL));
+    sprintf(log_path,"%s/realtime_srv.log",iniparser_getstring(ini, "GLOBAL:LOG_PATH", NULL));
+    log_level = iniparser_getint(ini, "GLOBAL:LOG", -1);
+
+    if (getServerIp()<0)
+        return -1;
+
+    return 0;
+
+}
+
+
+
+int main(int argc, char *argv[])
+{
+    char json_transmit[512];
+    char filename[128];
+    shmstruct *c_shm;
+    char c_key_string[512];
+    char send_risp[MAXBUF] = "NR";
+
+
+
+    if (init(argc, argv) != 0) return -1;
+
+    serversocket=connect_socket_server(ipServer,portServer);
+    if(serversocket>0){
+
+      //read every shared memory in the repository
+      DIR           *d;
+      struct dirent *dir;
+      d = opendir(shmfolder);
+      if (d)
+      {
+        while ((dir = readdir(d)) != NULL)
+        {
+          if(strlen(dir->d_name)>2){
+            //for each shared memory read its content (one data structure per reading), build the json and send it to the server
+            sprintf(filename,"%s/%s", shmfolder,dir->d_name);
+            strcpy(c_key_string,filename);
+            c_shm =  open_shm(c_key_string, sizeof(shmstruct));
+            int i=0;
+            for(i=0;i<c_shm->n_data;i++){
+                printf("data error: %d",c_shm->data[i].error);
+                if(c_shm->data[i].error == 0){
+                    sprintf(json_transmit,"{\"id\":\"1\",\"command\":\"transmit\",\"source\":\"%s\",\"destination\":\"%s\",\"data\":{\"sensor id\":\"%s\",\"probe port\":\"%s\",\"value\":\"%f\"}}\n",nodeid,ipServer,nodeid,c_shm->data[i].uid,atof(c_shm->data[i].c_instant));
+                    sprintf(send_risp,"%s",send_socket_server(json_transmit));
+                    if(strstr(send_risp,"NR")!=NULL){
+                        sprintf(logString,"[main()] Sending to the server failed");
+                        writeLog(logString,1);
+                    }
+                }
+            }
+          }
+        }
+
+        closedir(d);
+      }
+
+    }
+
+    return 0;
+}

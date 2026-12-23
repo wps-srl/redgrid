@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<!--
+SPDX-FileCopyrightText: 2026 WPS S.R.L.
+SPDX-License-Identifier: EUPL-1.2
+-->
+<circle cx="24" cy="24" r="20" fill="#3c8dbc"/><path d="M24 22v12M24 14v1" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</svg>

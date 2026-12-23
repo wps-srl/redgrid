@@ -1,0 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: 2026 WPS S.R.L.
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+/* network tree */
+.node-tree ul { list-style: none; margin: 0; padding-left: 28px; }
+.node-tree > ul { padding-left: 0; }
+.node-tree ul ul { border-left: 1px solid #999; margin-left: 14px; }
+.node-tree li { padding: 5px 0; }
+.node-tree li > span { border: 1px solid #999; display: inline-block; padding: 5px 9px; }
+.node-tree li > span > a { color: inherit; margin-left: 6px; }
+.node-tree li.is_new > span { background: #fff3a8; }
+.node-tree li > span:hover { background: #eee; }
+.node-tree li.li_selected > span { background: #222; color: #fff; }
+.node-tree-toolbar label { margin: 1em; }

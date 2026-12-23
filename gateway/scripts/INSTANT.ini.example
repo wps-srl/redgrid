@@ -1,0 +1,4 @@
+[GLOBAL]
+; 1 starts the fast reading loop of start_instant_srv
+ENABLE=0
+REALTIME_TIMER=5

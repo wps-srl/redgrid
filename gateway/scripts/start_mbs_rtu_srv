@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+
+cd /opt/redGrid
+for entry in /opt/redGrid/config/C_MB_RTU*
+do
+	./bin/mb_rtu_srv $entry noloop  
+done
+
+
+

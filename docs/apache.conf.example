@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Replace the address range with your network, and prefer HTTPS: without it
+# passwords cross the network in clear text.
+<Directory /var/www/html/redGrid>
+    Options -Indexes
+    AllowOverride None
+    Require ip 192.0.2.0/24
+</Directory>
+# Passwords live in store; only the exported reports can be downloaded
+<DirectoryMatch "^/var/www/html/redGrid/store(?!/csv)">
+    Require all denied
+</DirectoryMatch>
+<Directory /var/www/html/redGrid/bin>
+    Require all denied
+</Directory>

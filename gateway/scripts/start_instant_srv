@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+
+
+ENABLE=`cat /opt/redGrid/config/INSTANT.ini | grep ENABLE | awk -F '=' '{print $2}'`
+TIMER=`cat /opt/redGrid/config/INSTANT.ini | grep REALTIME_TIMER | awk -F '=' '{print $2}'`
+
+cd /opt/redGrid
+
+if [ $ENABLE -eq 1 ]; then
+	while :
+	do
+
+		for entry in /opt/redGrid/config/C_REALTIME_OPCUA*
+		do
+			./bin/opcua_srv $entry noloop
+		done
+
+		#for entry in /opt/redGrid/config/C_REALTIME_MB_TCP*
+                #do
+                #        ./bin/mb_tcp_srv $entry noloop
+                #done
+
+		for entry in /opt/redGrid/config/REALTIME*
+		do
+		        ./bin/realtime_srv $entry
+		done
+
+		sleep $TIMER
+
+	done
+fi

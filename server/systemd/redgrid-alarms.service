@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+[Unit]
+Description=redGrid: notifies the new events
+
+[Service]
+Type=oneshot
+User=www-data
+ExecStart=/usr/bin/php /var/www/html/redGrid/bin/check_alarm.php

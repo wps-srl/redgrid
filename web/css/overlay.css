@@ -1,0 +1,12 @@
+/*
+ * SPDX-FileCopyrightText: 2026 WPS S.R.L.
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+/* windows opened over a page */
+.overlay { background: rgba(0, 0, 0, .7); bottom: 0; cursor: pointer; left: 0; position: fixed; right: 0; top: 0; z-index: 1100; }
+#box { background: #fff; display: none; left: 50%; margin-left: -300px; max-height: 80%; overflow: auto; position: fixed; top: 10%; width: 600px; z-index: 1110; }
+@media (max-width: 640px) { #box { left: 0; margin-left: 0; width: 100%; } }
+.closeOverlay, .resetButton { color: #000; cursor: pointer; font-size: 18px; font-weight: bold; }
+.closeOverlay { position: absolute; right: 2%; top: 0; }

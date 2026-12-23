@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+[Unit]
+Description=redGrid: receives the data of the gateways
+After=network.target mariadb.service
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/html/redGrid/bin
+ExecStart=/var/www/html/redGrid/bin/socket_server
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

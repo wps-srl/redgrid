@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+
+
+ENABLE=`cat /opt/redGrid/config/GLOBAL.ini | grep ENABLE | awk -F '=' '{print $2}'`
+
+if [ $ENABLE -eq 1 ]; then
+	cd /opt/redGrid
+	./bin/com_srv  config/GLOBAL.ini &
+fi
+

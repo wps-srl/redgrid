@@ -1,0 +1,32 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Sends to the gateways the rules created, changed or deleted in the web interface.
+# It connects with SSH as root: the gateways must accept the key of the user that runs it.
+# The address of a gateway is nodes.ip_address in the database.
+
+cd "$(dirname "$0")" || exit 1
+SSH_OPTIONS="-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new"
+
+while true
+do
+	for entry in ../store/rules/*.ini
+	do
+		file=$(basename "$entry")
+		# DELETE_<node>_<rule>.ini or C_RULE_<node>_<rule>.ini
+		[[ "$file" =~ ^(DELETE|C_RULE)_([A-Za-z0-9]+)_([0-9]+)\.ini$ ]] || continue
+		kind=${BASH_REMATCH[1]} node=${BASH_REMATCH[2]} rule=${BASH_REMATCH[3]}
+		address=$(php rule_sync.php address "$node") || continue
+
+		if [ "$kind" = "DELETE" ]
+		then
+			ssh $SSH_OPTIONS "root@$address" "rm -f /opt/redGrid/config/*_$rule.ini && /opt/redGrid/redgrid stop; /opt/redGrid/redgrid start" </dev/null \
+				&& rm "$entry"
+		else
+			scp $SSH_OPTIONS "$entry" "root@$address:/opt/redGrid/config/" </dev/null \
+				&& rm "$entry" && php rule_sync.php done "$rule"
+		fi
+	done
+	sleep 5
+done

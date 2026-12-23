@@ -1,0 +1,27 @@
+[GLOBAL]
+;enable redgrid
+ENABLE=1
+DEBUG=1
+;0=none - 1=only error - 2=verbose
+LOG=1
+;0=none - 1=reboot - 2=only service
+REBOOT=0
+IP_SERVER=
+PORT_SERVER=5040
+ID_NODE=
+SHM_READ_PATH=/opt/redGrid/store/shm/reads
+SHM_WRITE_PATH=/opt/redGrid/store/shm/writes
+SHM_SEND_PATH=/opt/redGrid/store/shm/send
+LOG_PATH=/opt/redGrid/log
+;0=none - 1=only local - 2=only remote - 3=local and remote
+STORE=3
+DB_PATH=/opt/redGrid/store/sqlite/node_db
+COM_PORT=4000
+COM_PATH=/opt/redGrid/store/csv
+RULE=0
+SSH_HOST=server.example.org
+SSH_PORT=20000
+HTTP_PORT=80
+ACQUISITION_TIMER=10
+REALTIME_TIMER=60
+STORE_TIMER=900

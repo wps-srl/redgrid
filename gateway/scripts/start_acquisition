@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2010-2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+
+ENABLE=`cat /opt/redGrid/config/GLOBAL.ini | grep ENABLE | awk -F '=' '{print $2}'`
+TIMER=`cat /opt/redGrid/config/GLOBAL.ini | grep ACQUISITION_TIMER | awk -F '=' '{print $2}'`
+
+if [ $ENABLE -eq 1 ]; then
+	while :
+	do
+
+
+		/opt/redGrid/start_mbs_rtu_srv
+		/opt/redGrid/start_mbs_tcp_srv &
+		/opt/redGrid/start_aurora_srv
+		/opt/redGrid/start_iec_srv
+		/opt/redGrid/start_weigher_srv &
+		/opt/redGrid/start_opcua_srv &
+
+		sleep $TIMER
+	done
+fi
