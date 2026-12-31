@@ -19,6 +19,7 @@
 
 #include "iniparser.h"
 #include "shmlib.h"
+#include "../shmlib/format_value.h"
 
 char idNode[16];
 int debug,n_reads;
@@ -59,8 +60,8 @@ typedef struct
     char c_remote_uid[8];      //uid to read
     int c_n_remote_uids;
     char c_type[8];   //type: dvs if divisor, dvd if dividend
-    float val_read;
-    float val_corr;
+    double val_read;
+    double val_corr;
     char c_port[8];
     char c_id[16];
 
@@ -325,14 +326,14 @@ void read_cycle (){
     int socket=-1;
     char command[32];
     char readval[32];
-    float sum=0;
+    double sum=0;
 	int counter=0;
-	float avg=0;
-	float val=0;
+	double avg=0;
+	double val=0;
     int index=0;
-    float sum_dvd=0;
-    float sum_dvr=0;
-    float factor=0;
+    double sum_dvd=0;
+    double sum_dvr=0;
+    double factor=0;
     int isError=0;
     int countTries=0;
     int flag=0;
@@ -413,8 +414,8 @@ void read_cycle (){
             }
 
             //FILL THE MEMORY AREAS
-            sprintf(shm_read->data[index].c_read,"%f",read_items[i].val_corr);
-            sprintf(shm_read->data[index].c_instant,"%f",read_items[i].val_corr);
+            format_value(shm_read->data[index].c_read, read_items[i].val_corr);
+            format_value(shm_read->data[index].c_instant, read_items[i].val_corr);
 
              if(debug)printf ("%s read value: %f - correct value: %f\n",read_items[i].c_port , read_items[i].val_read ,read_items[i].val_corr);
 
@@ -429,13 +430,13 @@ void read_cycle (){
 
 
             sum = sum + read_items[i].val_corr;
-            sprintf(shm_read->data[index].c_sum,"%f",sum);
+            format_value(shm_read->data[index].c_sum, sum);
 
             counter = counter + 1;
             shm_read->data[index].c_counter =  counter;
 
             avg = sum/counter;
-            sprintf(shm_read->data[index].c_avg,"%f",avg);
+            format_value(shm_read->data[index].c_avg, avg);
 
             sprintf(shm_read->data[index].c_store,"%f",read_items[i].val_corr);
 

@@ -32,6 +32,7 @@ case "$1" in
 	/opt/redGrid/start_store_srv &
 	/opt/redGrid/start_com_srv &
 	/opt/redGrid/start_instant_srv &
+	/opt/redGrid/start_rule_srv &
 	echo "done"
 	;;
   stop)
@@ -40,6 +41,8 @@ case "$1" in
 	killall  start_realtime_srv
 	killall  start_store_srv
 	killall  start_instant_srv
+	killall  start_rule_srv
+	killall  rule_service
 	killall  com_srv
 	killall  weigher_srv
 	killall  opcua_srv

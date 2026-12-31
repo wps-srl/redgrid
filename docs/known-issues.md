@@ -16,6 +16,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 - There is no page to manage users, nor who receives the alarms.
 - `aurora_srv` needs a separate program by Curtis Blank, which has its own licence and is not included.
+- **Rules created in the Rules page do not reach the gateways.** They are saved on the server and queued in the table `actions`, but no gateway service reads that queue. Rules created with `api/set_rule_new.php` become files that `bin/sync_action` copies to the gateways.
 - `printer_srv`, `vision_srv` and other services have no start script.
 - The SMS function follows the HTTP service used by the first versions (Skebby), which may not exist any more.
 - The offline alarm (`node_controller`) needs a service that knows the addresses of the gateways, see `vpn_lookup_url`.
@@ -31,6 +32,6 @@ SPDX-License-Identifier: EUPL-1.2
 
 ## Tested so far
 
-With simulated devices and test servers: the path from a Modbus TCP device to the web API, with the server or the database stopped and restarted; OPC UA; Modbus RTU; weighing, vision and printer services; login, users, tree, rules, reports, e-mails and SMS. Hostile values were sent to every web page and to the receiver.
+With simulated devices and test servers: the path from a Modbus TCP device to the web API, with the server or the database stopped and restarted; OPC UA; Modbus RTU; weighing, vision and printer services; login, users, tree, rules, reports, e-mails and SMS; an alarm raised and cleared by `rule_service` through `com_srv`, up to the server database. Hostile values were sent to every web page and to the receiver.
 
-**Nothing has been tested on real devices since the 2026 changes.** These have only been compiled or checked for syntax: `iec62056_srv`, `aurora_srv`, `rule_service`, `virtual_srv`, `i_meter`, `distribution_srv`, `remote_srv`, `com_srv`, `store_service`, `sync_action`, `check_ip.php`, the maps and the systemd units.
+**Nothing has been tested on real devices since the 2026 changes.** These have only been compiled or checked for syntax: `iec62056_srv`, `aurora_srv`, `virtual_srv`, `i_meter`, `distribution_srv`, `remote_srv`, `store_service`, `sync_action`, `check_ip.php`, the maps and the systemd units.

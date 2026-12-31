@@ -6,6 +6,7 @@
  */
 
 	require_once __DIR__ . "/../server/db_connection.php";
+	require_once __DIR__ . "/../server/rule_refs.php";
 	require_administrator();
 
 	$id=$_GET["id"];
@@ -39,6 +40,7 @@
 
 	if($ref=="")
 		$ref=$id_dest;
+	$refPorts=rule_references($conds, $ref)[1];
 
 	if($id==0){
 		$query="select * from rules where name='".db_escape($name)."' and module='".db_escape($module)."'";
@@ -47,9 +49,9 @@
 			echo "Program name already exists";
 		else {
 
-			$query="insert into rules (name,nodeId,type,sec,out_sec,id_dest,module,actionString,conditionString,dateVal,timeVal,dayVal,alarm,alarmCleared,ref_node)
+			$query="insert into rules (name,nodeId,type,sec,out_sec,id_dest,module,actionString,conditionString,dateVal,timeVal,dayVal,alarm,alarmCleared,ref_node,ref_ports)
 			values
-			('".db_escape($name)."','".db_escape($id_dest)."','".db_escape($type)."',".db_number($secs).",".db_number($outsecs).",'".db_escape($id_dest)."','".db_escape($module)."','".db_escape($action)."','".db_escape($conds)."','".db_escape($dateVal)."','".db_escape($timeVal)."','".db_escape($days)."','".db_escape($text)."','".db_escape($backText)."','".db_escape($ref)."')";
+			('".db_escape($name)."','".db_escape($id_dest)."','".db_escape($type)."',".db_number($secs).",".db_number($outsecs).",'".db_escape($id_dest)."','".db_escape($module)."','".db_escape($action)."','".db_escape($conds)."','".db_escape($dateVal)."','".db_escape($timeVal)."','".db_escape($days)."','".db_escape($text)."','".db_escape($backText)."','".db_escape($ref)."','".db_escape($refPorts)."')";
 		
 			$result = mysqli_query($conn,$query)or die ('query1 failed');
 
@@ -59,7 +61,7 @@
 	}else
 	    {
 		$query="update rules set name='".db_escape($name)."', nodeId='".db_escape($id_dest)."', id_dest='".db_escape($id_dest)."', actionString='".db_escape($action)."', conditionString='".db_escape($conds)."', dateVal='".db_escape($dateVal)."', timeVal='".db_escape($timeVal)."', 
-			 dayVal='".db_escape($days)."', alarm='".db_escape($text)."', alarmCleared='".db_escape($backText)."', ref_node='".db_escape($ref)."', sec=".db_number($secs).", out_sec=".db_number($outsecs)." where id=".db_number($id);
+			 dayVal='".db_escape($days)."', alarm='".db_escape($text)."', alarmCleared='".db_escape($backText)."', ref_node='".db_escape($ref)."', ref_ports='".db_escape($refPorts)."', sec=".db_number($secs).", out_sec=".db_number($outsecs)." where id=".db_number($id);
 		
 		$result = mysqli_query($conn,$query)or die ('query1 failed');
 

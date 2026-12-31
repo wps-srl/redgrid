@@ -33,7 +33,7 @@ int granularity,inc_count,status;
 rlDataAcquisition *sm_val;
 rlDataAcquisitionProvider *sm_inc;
 char path[64],memory_path[64],mailbox_path[64], val[512],inc_path[64], inc_val[16];
-float inc_val_temp, media;
+double inc_val_temp, media;
 
 MYSQL connectDB(){
 
@@ -117,7 +117,7 @@ void *acquire_data(void *arg)
     char path[256];
     int timeToStore;
     MYSQL *connection, mysql;
-    float value2;
+    double value2;
 
    /* FILE* pathFile = fopen("cmd/shmParameters", "r");
     char buffer1[MAXBUF];

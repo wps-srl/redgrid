@@ -98,7 +98,9 @@ sudo sh install.sh gateway
    | `aurora_srv` | `C_AURORA*` |
    | `weigher_srv` | `C_WEIGHER*` |
 
-   Give each file its own `SHM_READ_PATH` and `SHM_WRITE_PATH`, in `/opt/redGrid/store/shm/reads` and `/opt/redGrid/store/shm/writes`. The services not listed here have no start script yet and must be started by hand.
+   Give each file its own `SHM_READ_PATH` and `SHM_WRITE_PATH`, in `/opt/redGrid/store/shm/reads` and `/opt/redGrid/store/shm/writes`. The services not listed here have no start script yet and must be started by hand, except the rules.
+
+   **Rules.** Each file `config/C_RULE*` holds conditions and what to do when they are met: see the example. Set `RULE=1` in `GLOBAL.ini` to start them.
 
 3. **Try one service** before starting everything. `noloop` reads once and exits:
 

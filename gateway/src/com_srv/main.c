@@ -108,7 +108,8 @@ void writeLog(char* string, int type){
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 
@@ -176,7 +177,7 @@ char* get_val(char *port){
             c_shm =  open_shm(c_key_string, sizeof(shmstruct));
             int i=0;
             for(i=0;i<c_shm->n_data;i++){
-                if(c_shm->data[i].error == 0 && strstr(c_shm->data[i].uid,port)!=NULL){
+                if(c_shm->data[i].error == 0 && strcmp(c_shm->data[i].uid,port)==0){
                         closedir(d);
                         return (c_shm->data[i].c_instant);
                 }
@@ -214,7 +215,7 @@ char* write_val(char *port, char* val){
             int i=0;
 
             for(i=0;i<c_shm->n_data;i++){
-                if(strstr(c_shm->data[i].uid,port)!=NULL){
+                if(strcmp(c_shm->data[i].uid,port)==0){
                         closedir(d);
                         sprintf(c_shm->data[i].c_val,"%s",val);
                         c_shm->data[i].c_done=0;
@@ -263,7 +264,7 @@ char* search_val(char* port, char* from, char* to, char* filename){
     while (sqlite3_step(res) == SQLITE_ROW)
         {
             sprintf(stringToWrite,"%s;%s;%s\n", sqlite3_column_text(res, 1),sqlite3_column_text(res, 2),sqlite3_column_text(res, 3));
-            fprintf(fp, stringToWrite);
+            fputs(stringToWrite, fp);
         }
 
     fclose(fp);
@@ -286,7 +287,7 @@ void *connection_handler(void *socket_desc)
   int l = 0;
   char ser_buffer[MAX_SER_BUFFER];  // serial buffer
   char id[32] = {0};
-  char port[8] = {0};
+  char port[32] = {0};
   char from[28] = {0};
   char to[28] = {0};
   char fromdate[28] = {0};
@@ -351,7 +352,7 @@ int inc=0;
       //READ COMMAND: SEARCHES THE SHARED MEMORIES AND RETURNS THE INSTANT VALUE OF THE GIVEN PORT
       if (strstr(ser_buffer, "read") != NULL)  // read mb ID_reading
       {
-        sscanf(ser_buffer, "read %s %s\r\n", id,port);
+        sscanf(ser_buffer, "read %31s %31s\r\n", id,port);
         memset(ser_buffer, 0, MAX_SER_BUFFER);
         sprintf(ser_buffer,"%s\r\n", get_val(port));
         //inc = inc +1;
@@ -362,7 +363,7 @@ int inc=0;
       if (strstr(ser_buffer, "write") != NULL)  // read mb ID_reading
       {
 
-        sscanf(ser_buffer, "write %s %s %s\r\n", id,port,value);
+        sscanf(ser_buffer, "write %31s %31s %31s\r\n", id,port,value);
         memset(ser_buffer, 0, MAX_SER_BUFFER);
         sprintf(ser_buffer,"%s\r\n", write_val(port,value));
 
@@ -372,7 +373,7 @@ int inc=0;
       if (strstr(ser_buffer, "query") != NULL)  // read mb ID_reading
       {
 
-        sscanf(ser_buffer, "query %s %s %s %s %s %s\r\n", id,port,fromdate, fromtime, todate, totime);
+        sscanf(ser_buffer, "query %31s %31s %27s %27s %27s %27s\r\n", id,port,fromdate, fromtime, todate, totime);
         memset(ser_buffer, 0, MAX_SER_BUFFER);
         sprintf(from,"%s %s", fromdate, fromtime);
         sprintf(to,"%s %s", todate, totime);

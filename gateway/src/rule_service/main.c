@@ -69,8 +69,8 @@ typedef struct
      int c_com_port;
      int c_val_write;
     char c_op[4];               // comparison operator
-    float c_val;                // comparison value
-    float c_toll;               // tolerance on the value
+    double c_val;               // comparison value
+    double c_toll;               // tolerance on the value
 } read_item;
 
 
@@ -101,8 +101,8 @@ typedef struct
     char c_from_time[8];        // lower bound (hour:minutes) of the rule validity period
     char c_to_time[8];          // upper bound (hour:minutes) of the rule validity period
     char c_day_time[16];        // days on which a rule is valid (0=Sunday)
-    char c_from_date[8];        // lower bound of the validity date
-    char c_to_date[8];          // upper bound of the validity date
+    char c_from_date[12];       // lower bound of the validity date
+    char c_to_date[12];         // upper bound of the validity date
     int c_out_sec;              // no. of seconds the value is kept being sent to the driver
     char c_alarm_text[64];      // alarm text
     char c_alarm_back_text[64]; // alarm cleared text
@@ -111,7 +111,7 @@ typedef struct
     char c_alarm_type[8];       // alarm type: sms, email, app
     char c_alarm_ref[16];       // node the alarm refers to
     char c_alarm_state[4];      // current alarm state
-    char c_to[24];              // recipient list
+    char c_to[128];             // recipient list
     char c_label[20];           // label
     char c_values_string[512];  //string holding the values read from the configured ports
 
@@ -289,6 +289,22 @@ void setNodeOffline (char* node){
 }
 
 
+/** Copies a text of the configuration, never longer than the field. */
+static void read_text(dictionary *ini, char *key, char *dest, size_t size, char *otherwise)
+{
+    snprintf(dest, size, "%s", iniparser_getstring(ini, key, otherwise));
+}
+
+/** Accepts the operators in capital letters (GT, GE, LE...) and those of the web interface (gt, gq, lq...). */
+static void read_operator(char *op)
+{
+    int k;
+    for (k = 0; op[k] != '\0'; k++)
+        op[k] = toupper((unsigned char)op[k]);
+    if (strcmp(op, "GQ") == 0) strcpy(op, "GE");
+    if (strcmp(op, "LQ") == 0) strcpy(op, "LE");
+}
+
 int init(int ac, char **av)
 {
 
@@ -318,7 +334,10 @@ int init(int ac, char **av)
     sprintf(db_path,"%s", iniparser_getstring(iniConfig, "GLOBAL:DB_PATH", NULL));
     store = iniparser_getint(iniConfig, "GLOBAL:STORE", -1);
 
+    int com_port = iniparser_getint(iniConfig, "GLOBAL:COM_PORT", 4000);  // port of com_srv, when the rule does not tell another one
+
     n_rules = iniparser_getint(ini, "GLOBAL:N_RULES", -1);
+    if (n_rules > 90) n_rules = 90;
 
     if (debug==1) printf("condition=%d\n", n_rules);
 
@@ -328,7 +347,7 @@ int init(int ac, char **av)
     {
 
         sprintf(buf, "RULE%d:TYPE", i+1);
-        strcpy(rules[i].c_type, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_type, sizeof rules[i].c_type, "");
 
         sprintf(buf, "RULE%d:AND_OPS", i+1);
         rules[i].c_n_and_ops = iniparser_getint(ini, buf, -1);
@@ -345,18 +364,18 @@ int init(int ac, char **av)
         for (d=0; d < rules[i].c_n_out_ops; d++)
         {
             sprintf(buf, "RULE%d:DRIVER_NODE%d", i+1,d+1);
-            strcpy(rules[i].c_driver[d].c_driver_node, iniparser_getstring(ini, buf, NULL));
+            read_text(ini, buf, rules[i].c_driver[d].c_driver_node, sizeof rules[i].c_driver[d].c_driver_node, "");
 
             sprintf(buf, "RULE%d:COM_PORT_DRIVER%d", i+1,d+1);
-            rules[i].c_driver[d].c_com_port = iniparser_getint(ini, buf, -1);
+            rules[i].c_driver[d].c_com_port = iniparser_getint(ini, buf, com_port);
 
             connectNode(rules[i].c_driver[d].c_driver_node, rules[i].c_driver[d].c_com_port);
 
             sprintf(buf, "RULE%d:DRIVER_PORT%d", i+1,d+1);
-            strcpy(rules[i].c_driver[d].c_driver_port, iniparser_getstring(ini, buf, NULL));
+            read_text(ini, buf, rules[i].c_driver[d].c_driver_port, sizeof rules[i].c_driver[d].c_driver_port, "");
 
             sprintf(buf, "RULE%d:FUN_DRIVER%d", i+1,d+1);
-            strcpy(rules[i].c_driver[d].c_driver_fun, iniparser_getstring(ini, buf, NULL));
+            read_text(ini, buf, rules[i].c_driver[d].c_driver_fun, sizeof rules[i].c_driver[d].c_driver_fun, "");
 
             sprintf(buf, "RULE%d:OUT_VAL%d", i+1,d+1);
             rules[i].c_driver[d].c_out_val = iniparser_getint(ini, buf, -1);
@@ -371,42 +390,42 @@ int init(int ac, char **av)
         rules[i].c_out_sec = iniparser_getint(ini, buf, -1);
 
         sprintf(buf, "RULE%d:ALARM_TEXT", i+1);
-        strcpy(rules[i].c_alarm_text, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_alarm_text, sizeof rules[i].c_alarm_text, "");
 
         sprintf(buf, "RULE%d:ALARM_BACK", i+1);
-        strcpy(rules[i].c_alarm_back, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_alarm_back, sizeof rules[i].c_alarm_back, "yes");
 
         sprintf(buf, "RULE%d:ALARM_BACK_TIME", i+1);
-        rules[i].c_alarm_back_sec = iniparser_getint(ini, buf, -1);
+        rules[i].c_alarm_back_sec = iniparser_getint(ini, buf, 0);
 
         sprintf(buf, "RULE%d:ALARM_BACK_TEXT", i+1);
-        strcpy(rules[i].c_alarm_back_text, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_alarm_back_text, sizeof rules[i].c_alarm_back_text, "");
 
         sprintf(rules[i].c_alarm_state,"%s","OFF");
 
         sprintf(buf, "RULE%d:ID_RULE", i+1);
-        strcpy(rules[i].c_alarm_ref, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_alarm_ref, sizeof rules[i].c_alarm_ref, "");
 
         sprintf(buf, "RULE%d:FROMTIME", i+1);
-        strcpy(rules[i].c_from_time, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_from_time, sizeof rules[i].c_from_time, "00:00");
 
         sprintf(buf, "RULE%d:TOTIME", i+1);
-        strcpy(rules[i].c_to_time, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_to_time, sizeof rules[i].c_to_time, "23:59");
 
         sprintf(buf, "RULE%d:DAY", i+1);
-        strcpy(rules[i].c_day_time, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_day_time, sizeof rules[i].c_day_time, "0,1,2,3,4,5,6");
 
         sprintf(buf, "RULE%d:FROMDATE", i+1);
-        strcpy(rules[i].c_from_date, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_from_date, sizeof rules[i].c_from_date, "01/01");
 
         sprintf(buf, "RULE%d:TODATE", i+1);
-        strcpy(rules[i].c_to_date, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_to_date, sizeof rules[i].c_to_date, "12/31");
 
         sprintf(buf, "RULE%d:TO", i+1);
-        strcpy(rules[i].c_to, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_to, sizeof rules[i].c_to, "");
 
         sprintf(buf, "RULE%d:ID_RULE", i+1);
-        strcpy(rules[i].c_label, iniparser_getstring(ini, buf, NULL));
+        read_text(ini, buf, rules[i].c_label, sizeof rules[i].c_label, "");
 
         int j;
 
@@ -414,30 +433,31 @@ int init(int ac, char **av)
         {
 
             sprintf(buf2, "RULE%d:NODE%d", i+1,j+1);
-            strcpy(rules[i].c_rules[j].c_read_node, iniparser_getstring(ini, buf2, NULL));
+            read_text(ini, buf2, rules[i].c_rules[j].c_read_node, sizeof rules[i].c_rules[j].c_read_node, "");
 
-            sprintf(buf, "RULE%d:COM_PORT%d", i+1,d+1);
-            rules[i].c_rules[d].c_com_port = iniparser_getint(ini, buf, -1);
+            sprintf(buf, "RULE%d:COM_PORT%d", i+1,j+1);
+            rules[i].c_rules[j].c_com_port = iniparser_getint(ini, buf, com_port);
 
-            connectNode(rules[i].c_rules[j].c_read_node,  rules[i].c_rules[d].c_com_port);
+            connectNode(rules[i].c_rules[j].c_read_node,  rules[i].c_rules[j].c_com_port);
 
             sprintf(buf2, "RULE%d:PORT%d", i+1,j+1);
-            strcpy(rules[i].c_rules[j].c_read_port, iniparser_getstring(ini, buf2, NULL));
+            read_text(ini, buf2, rules[i].c_rules[j].c_read_port, sizeof rules[i].c_rules[j].c_read_port, "");
 
             sprintf(buf2, "RULE%d:PORT_LABEL%d", i+1,j+1);
-            strcpy(rules[i].c_rules[j].c_label_port, iniparser_getstring(ini, buf2, NULL));
+            read_text(ini, buf2, rules[i].c_rules[j].c_label_port, sizeof rules[i].c_rules[j].c_label_port, "");
 
             sprintf(buf2, "RULE%d:VAL_WRITE%d", i+1,j+1);
             rules[i].c_rules[j].c_val_write = iniparser_getint(ini, buf2, 0);
 
             sprintf(buf2, "RULE%d:OP%d", i+1, j+1);
-            strcpy(rules[i].c_rules[j].c_op, iniparser_getstring(ini, buf2, NULL));
+            read_text(ini, buf2, rules[i].c_rules[j].c_op, sizeof rules[i].c_rules[j].c_op, "");
+            read_operator(rules[i].c_rules[j].c_op);
 
             sprintf(buf2, "RULE%d:VAL%d", i+1, j+1);
             rules[i].c_rules[j].c_val = iniparser_getdouble(ini, buf2, -1);
 
             sprintf(buf2, "RULE%d:TOLL%d", i+1, j+1);
-            rules[i].c_rules[j].c_toll = iniparser_getdouble(ini, buf2, -1);
+            rules[i].c_rules[j].c_toll = iniparser_getdouble(ini, buf2, 0);
 
         }
 
@@ -688,7 +708,7 @@ void write_alarm(char *label, char *uid_list, char *descr, char *state, char *al
 
 void check_conditions(int i, char *uid_list)
 {
-    float v=0;
+    double v=0;
     char val[64];
     int tries = 0;
     char command[64];
@@ -709,7 +729,7 @@ void check_conditions(int i, char *uid_list)
             sprintf(val,"%s",send_socket(command,rules[i].c_rules[j].c_read_node));//sm_rule_prov->setFloatValue(rules[i].c_driver_uid, rules[i].c_out_val);        // set the output value
             tries = tries+1;
 
-            if(isdigit(*val))
+            if(isdigit(*val) || (*val=='-' && isdigit(val[1])))
             {
                 v = atof(val);  // read
                 /*else
@@ -738,7 +758,7 @@ void check_conditions(int i, char *uid_list)
 
                 //op. !=
                 if (strcmp(rules[i].c_rules[j].c_op, "NE")==0)
-                    if (fabs(v - rules[i].c_rules[j].c_val) < rules[i].c_rules[j].c_toll)    // different, with tolerance
+                    if (fabs(v - rules[i].c_rules[j].c_val) > rules[i].c_rules[j].c_toll)    // different, with tolerance
                         //if (v != rules[i].c_rules[j].c_val)    // different, with tolerance
                         rules[i].c_n_true++;   // one condition met
 
@@ -786,7 +806,7 @@ void *rule_thread(void *arg)     // thread handling rule i
     char nowTime[8];
     char resultWrite[8];
     char nowDay[2];
-    char nowDate[8];
+    char nowDate[12];
     time_t rawtime, s0, s1,s2;
     struct tm *timeinfo;
 
@@ -804,7 +824,8 @@ void *rule_thread(void *arg)     // thread handling rule i
                 timeinfo = localtime(&rawtime);
                 strftime(nowTime, 8, "%H:%M", timeinfo);
                 strftime(nowDay, 2, "%w", timeinfo);
-                strftime(nowDate, 8, "%m/%d", timeinfo);
+                // the dates of a rule are month/day, or year/month/day when they come from the web interface
+                strftime(nowDate, sizeof nowDate, strlen(rules[i].c_from_date) == 10 ? "%Y/%m/%d" : "%m/%d", timeinfo);
                 if (rules[i].c_n_true>=0 && strcmp(nowTime,rules[i].c_to_time)<=0 && strcmp(nowTime,rules[i].c_from_time)>=0 && strstr(rules[i].c_day_time,nowDay) != NULL && strcmp(nowDate,rules[i].c_to_date)<=0 && strcmp(nowDate,rules[i].c_from_date)>=0 )
                 {
                     if (rules[i].c_n_true == rules[i].c_n_and_ops)     // all conditions true?

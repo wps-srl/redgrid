@@ -25,6 +25,7 @@ do
 				&& rm "$entry"
 		else
 			scp $SSH_OPTIONS "$entry" "root@$address:/opt/redGrid/config/" </dev/null \
+				&& ssh $SSH_OPTIONS "root@$address" "/opt/redGrid/redgrid stop; /opt/redGrid/redgrid start" </dev/null \
 				&& rm "$entry" && php rule_sync.php done "$rule"
 		fi
 	done

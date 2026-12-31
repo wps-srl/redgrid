@@ -18,6 +18,7 @@ STORE=3
 DB_PATH=/opt/redGrid/store/sqlite/node_db
 COM_PORT=4000
 COM_PATH=/opt/redGrid/store/csv
+; 1 = evaluate the rules in the files config/C_RULE*
 RULE=0
 SSH_HOST=server.example.org
 SSH_PORT=20000

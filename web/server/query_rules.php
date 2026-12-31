@@ -7,6 +7,7 @@
 
 
 require_once __DIR__ . "/db_connection.php";
+require_once __DIR__ . "/rule_refs.php";
 
 
 	if(isset($_GET["fun"]))
@@ -274,7 +275,8 @@ require_once __DIR__ . "/db_connection.php";
 		
 			//create it again with the new values
 			//,"'.$alarm.'","'.$alarmCleared.'"
-			$query='INSERT INTO rules (nodeId,name,type,string,userString,alarm,alarmCleared,sec,out_sec,id_dest) VALUES ("'.db_escape($nodeId).'","'.db_escape($name).'","'.db_escape($kind).'","'.db_escape($s).'","'.db_escape($userRuleString).'","'.db_escape($alarm).'","'.db_escape($alarmCleared).'","'.db_escape($hold).'","'.db_escape($holdActuation).'","'.db_escape($idDest).'")';
+	list($refNode, $refPorts) = rule_references($s);
+			$query='INSERT INTO rules (nodeId,name,type,string,userString,alarm,alarmCleared,sec,out_sec,id_dest,ref_node,ref_ports) VALUES ("'.db_escape($nodeId).'","'.db_escape($name).'","'.db_escape($kind).'","'.db_escape($s).'","'.db_escape($userRuleString).'","'.db_escape($alarm).'","'.db_escape($alarmCleared).'","'.db_escape($hold).'","'.db_escape($holdActuation).'","'.db_escape($idDest).'","'.db_escape($refNode).'","'.db_escape($refPorts).'")';
 			$ris=mysqli_query($conn,$query) or die (mysqli_error($conn));
 			
 			//get its id

@@ -44,7 +44,7 @@ CREATE TABLE `rules` (
   `timeVal` varchar(15) DEFAULT NULL,
   `dayVal` varchar(15) DEFAULT NULL,
   `sync` varchar(5) DEFAULT 'no',
-  `ref_ports` varchar(32) DEFAULT NULL,
+  `ref_ports` varchar(500) DEFAULT NULL COMMENT 'Ports of ref_node used by the rule, separated by commas',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -99,7 +99,9 @@ CREATE TABLE `events` (
   `id_rule` int(11) DEFAULT NULL,
   `state` varchar(4) DEFAULT NULL,
   `sent` varchar(5) DEFAULT 'no',
-  PRIMARY KEY (`event_id`)
+  PRIMARY KEY (`event_id`),
+  KEY `event_date` (`inserted_at`),
+  KEY `event_rule` (`id_rule`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -246,10 +248,12 @@ DROP TABLE IF EXISTS `signals`;
 CREATE TABLE `signals` (
   `signal_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `node_code` varchar(20) NOT NULL,
-  `measurement` float NOT NULL,
+  `measurement` double NOT NULL,
   `inserted_at` datetime NOT NULL,
   `port` varchar(12) DEFAULT NULL,
-  PRIMARY KEY (`signal_id`)
+  PRIMARY KEY (`signal_id`),
+  KEY `reading_date` (`node_code`,`port`,`inserted_at`),
+  KEY `reading_value` (`node_code`,`port`,`measurement`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

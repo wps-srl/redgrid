@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 WPS S.R.L.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Starts a rule service for each file config/C_RULE*. It reads the values from com_srv.
+
+cd /opt/redGrid || exit 1
+
+if grep -q '^ENABLE=1' config/GLOBAL.ini && grep -q '^RULE=1' config/GLOBAL.ini
+then
+	sleep 5 # com_srv must be ready
+	for entry in config/C_RULE*
+	do
+		[ -f "$entry" ] && ./bin/rule_service "$entry" config/GLOBAL.ini &
+	done
+fi

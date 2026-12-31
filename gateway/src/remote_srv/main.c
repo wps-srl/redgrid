@@ -314,10 +314,10 @@ void read_cycle (){
     char* rest;
     char command[32];
     char readval[32];
-    float sum=0;
+    double sum=0;
 	int counter=0;
-	float avg=0;
-	float val=0;
+	double avg=0;
+	double val=0;
     int index=0;
 
 

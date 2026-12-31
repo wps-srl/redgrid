@@ -24,6 +24,7 @@
 #include "cIEC62056.h"
 #include "iniparser.h"
 #include "shmlib.h"
+#include "../shmlib/format_value.h"
 
 //#include "utils.h"
 
@@ -111,7 +112,7 @@ typedef struct
     char c_obis_code[16];
     char c_data[128];
     int c_mode;
-    float val, oldval;
+    double val, oldval;
     double c_corr, c_offset;
     char c_store_type[5]; //type of value to be stored [sum,instant,avg]
 
@@ -155,7 +156,8 @@ void writeLog(char* string, int type){
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 
@@ -415,9 +417,9 @@ int meter_query(cycle_line *cl, int index)
 	int k=0;
     bool data_read=false;
     char read[128];
-    float sum=0;
+    double sum=0;
     int counter=0;
-    float avg=0;
+    double avg=0;
 
     strcpy(req, "/?");
     if (strcmp(cl->c_sn, "0") != 0) strcat(req, cl->c_sn);
@@ -585,16 +587,16 @@ int meter_query(cycle_line *cl, int index)
             sprintf(read,"%s",cl->c_data);
             cl->val=(atof(cl->c_data)*cl->c_corr)+cl->c_offset;
             if(cl->oldval!=0 && abs(cl->val-cl->oldval)>500){
-                sprintf(cl->c_data,"%f",cl->oldval);
+                format_value(cl->c_data, cl->oldval);
             }else{
-                sprintf(cl->c_data,"%f",cl->val);
+                format_value(cl->c_data, cl->val);
                 cl->oldval=cl->val;
             }
         }else{
             if(debug)printf("NODIGIT-->%f %f \n",cl->oldval, cl->val);
             sprintf(logString,"[meter_query()] The obis code %s read from meter %s is not a number",cl->c_obis_code, cl->c_sn);
             writeLog(logString,1);
-            sprintf(cl->c_data,"%f",cl->oldval);
+            format_value(cl->c_data, cl->oldval);
 
         }
 
@@ -616,13 +618,13 @@ int meter_query(cycle_line *cl, int index)
         }
 
         sum = sum + cl->val;
-        sprintf(shm_read->data[index].c_sum,"%f",sum);
+        format_value(shm_read->data[index].c_sum, sum);
 
         counter = counter + 1;
         shm_read->data[index].c_counter =  counter;
 
         avg = sum/counter;
-        sprintf(shm_read->data[index].c_avg,"%f",avg);
+        format_value(shm_read->data[index].c_avg, avg);
 
         if(strcmp(cycles[index].c_store_type,"avg") == 0)
             sprintf(shm_read->data[index].c_store,"%s",shm_read->data[index].c_avg);

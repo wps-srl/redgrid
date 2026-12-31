@@ -11,6 +11,7 @@
  * and open the template in the editor.
  */
 require_once __DIR__ . "/db_connection.php";
+require_once __DIR__ . "/rule_refs.php";
 
 if(isset($_GET["fun"]))
 {
@@ -583,7 +584,8 @@ function createString($id,$kind,$resultString,$userRuleString,$ruleName,$alarm,$
 	
 
 	if($ruleName!='Manual'){
-	$query='INSERT INTO rules (nodeId,name,type,string,userString,alarm,alarmCleared,sec,out_sec,id_dest) VALUES ("'.db_escape($id).'","'.db_escape($ruleName).'","'.db_escape($kind).'","'.db_escape($s).'","'.db_escape($userRuleString).'","'.db_escape($alarm).'","'.db_escape($alarmCleared).'","'.db_escape($hold).'","'.db_escape($holdActuation).'","'.db_escape($idDest).'")';
+	list($refNode, $refPorts) = rule_references($s);
+	$query='INSERT INTO rules (nodeId,name,type,string,userString,alarm,alarmCleared,sec,out_sec,id_dest,ref_node,ref_ports) VALUES ("'.db_escape($id).'","'.db_escape($ruleName).'","'.db_escape($kind).'","'.db_escape($s).'","'.db_escape($userRuleString).'","'.db_escape($alarm).'","'.db_escape($alarmCleared).'","'.db_escape($hold).'","'.db_escape($holdActuation).'","'.db_escape($idDest).'","'.db_escape($refNode).'","'.db_escape($refPorts).'")';
 	$ris=mysqli_query($conn,$query) or die ("query1: ".mysqli_error($conn));
 	
 	//get its id

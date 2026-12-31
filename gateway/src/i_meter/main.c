@@ -87,8 +87,8 @@ typedef struct
     char p_read[8];
     //int pin_crt;
 
-    float corr_read;
-    float off_read;
+    double corr_read;
+    double off_read;
     double iRead;
     double vRead;
     char id[16];
@@ -123,7 +123,8 @@ void writeLog(char* string, int type){
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 

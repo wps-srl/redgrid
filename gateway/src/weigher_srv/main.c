@@ -22,6 +22,7 @@
 
 #include "iniparser.h"
 #include "shmlib.h"
+#include "../shmlib/format_value.h"
 
 
 
@@ -150,7 +151,8 @@ void writeLog(char* string, int type)
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 
@@ -616,9 +618,9 @@ static int readValue(int i)
 
 
     int ret;
-    float sum=0;
+    double sum=0;
     int counter=0;
-    float avg=0;
+    double avg=0;
 
     ret = -1;
 
@@ -654,14 +656,14 @@ static int readValue(int i)
 
     sum = atof(shm_read->data[i].c_sum);
     sum = sum + atof(cl->c_data);
-    sprintf(shm_read->data[i].c_sum,"%f",sum);
+    format_value(shm_read->data[i].c_sum, sum);
 
     counter = shm_read->data[i].c_counter;
     counter = counter + 1;
     shm_read->data[i].c_counter =  counter;
 
     avg = sum/counter;
-    sprintf(shm_read->data[i].c_avg,"%f",avg);
+    format_value(shm_read->data[i].c_avg, avg);
 
     if(strcmp(cl->c_store_type,"avg") == 0)
         sprintf(shm_read->data[i].c_store,"%s",shm_read->data[i].c_avg);

@@ -26,6 +26,7 @@
 
 #include "iniparser.h"
 #include "shmlib.h"
+#include "../shmlib/format_value.h"
 
 
 // global values
@@ -78,8 +79,8 @@ typedef struct    // MODBUS READING DATA STRUCTURE, contains the fields for both
 {
     char c_read_port[64];
     char c_read_id[64];
-    float c_read_corr, c_read_offset;
-    float c_read_data;   // last reading array
+    double c_read_corr, c_read_offset;
+    double c_read_data;   // last reading array
 
 } cycle;
 
@@ -91,8 +92,8 @@ typedef struct    // MODBUS READING DATA STRUCTURE, contains the fields for both
     int c_n_reads;
     cycle reads[64];
     char c_function[8];
-    float c_corr, c_offset;
-    float c_data;   // last reading array
+    double c_corr, c_offset;
+    double c_data;   // last reading array
     char c_store_type[10]; //type of value to be stored [sum,instant,avg]
 
 } cycle_line;
@@ -122,7 +123,8 @@ void writeLog(char* string, int type){
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 
@@ -236,11 +238,11 @@ static int init(int ac, char **av)
 
       // corr
       sprintf(tag, "%s:%s", buf, "CORR");
-      cycles[i].c_corr = (float)iniparser_getdouble(ini, tag, 1.0);
+      cycles[i].c_corr = (double)iniparser_getdouble(ini, tag, 1.0);
 
       // offset
       sprintf(tag, "%s:%s", buf, "OFFSET");
-      cycles[i].c_offset = (float)iniparser_getdouble(ini, tag, 0.0);
+      cycles[i].c_offset = (double)iniparser_getdouble(ini, tag, 0.0);
 
       //store type
       sprintf(tag, "%s:%s", buf, "STORE");
@@ -305,11 +307,11 @@ char* get_val(char *port, char* id){
 void virtual_init(){
 
 char val[64];
-float valFloat=0;
-float totVal=0;
-float sum=0;
+double valFloat=0;
+double totVal=0;
+double sum=0;
 int counter=0;
-float avg=0;
+double avg=0;
 
   while (true)
   {
@@ -360,21 +362,21 @@ float avg=0;
 
          sprintf(shm_read->data[i].uid,"%s",cycles[i].c_port);
 
-        sprintf(shm_read->data[i].c_read,"%f",totVal);
+        format_value(shm_read->data[i].c_read, totVal);
         if(debug) printf("Total value: %f\n", totVal);
         totVal = totVal * cycles[i].c_corr + cycles[i].c_offset;
-        sprintf(shm_read->data[i].c_instant,"%f",totVal);
+        format_value(shm_read->data[i].c_instant, totVal);
 
         if(debug) printf("Value: %f\n", totVal);
 
         sum = sum + totVal;
-        sprintf(shm_read->data[i].c_sum,"%f",sum);
+        format_value(shm_read->data[i].c_sum, sum);
 
         counter = counter + 1;
         shm_read->data[i].c_counter =  counter;
 
         avg = sum/counter;
-        sprintf(shm_read->data[i].c_avg,"%f",avg);
+        format_value(shm_read->data[i].c_avg, avg);
 
         if(strcmp(cycles[i].c_store_type,"avg") == 0)
         sprintf(shm_read->data[i].c_store,"%s",shm_read->data[i].c_avg);

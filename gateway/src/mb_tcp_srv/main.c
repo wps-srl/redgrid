@@ -22,6 +22,7 @@
 #include "modbus.h"
 #include "iniparser.h"
 #include "shmlib.h"
+#include "../shmlib/format_value.h"
 #include "utils.h"
 
 //#define strchr(s, c) ((unsigned char const *)strchr((char const *)s, c))
@@ -110,8 +111,8 @@ typedef struct    // MODBUS READING DATA STRUCTURE, contains the fields for both
     uint8_t c_function, c_n_reg;
     uint16_t c_start_adr;
     char c_type[5];
-    float c_corr, c_offset;
-    float c_data[32];   // last reading array
+    double c_corr, c_offset;
+    double c_data[32];   // last reading array
     uint8_t c_n_data;   // number of readings
     uint16_t c_value;   // value to write
     int c_done;  // value written yes/no
@@ -181,7 +182,8 @@ void writeLog(char* string, int type){
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 
@@ -450,7 +452,7 @@ static int init(int ac, char **av)
   return 0;
 }
 
-void conv_string_type_corr(uint16_t *data, char *type, float corr, float offs, char *svb, char *readval)
+void conv_string_type_corr(uint16_t *data, char *type, double corr, double offs, char *svb, char *readval)
 {
 	uint16_t swap1, swap2, swap3, swap4;
 
@@ -460,93 +462,93 @@ void conv_string_type_corr(uint16_t *data, char *type, float corr, float offs, c
 	swap4 = data[3];
 
 	if (strcmp(type,type_uword)==0 || strcmp(type,type_uint)==0){
-		sprintf(svb, "%f", (float)corr*swap1 + offs);
-		sprintf(readval, "%f", (float)swap1);
+		format_value(svb, corr*swap1 + offs);
+		format_value(readval, (double)swap1);
 	}
 
 	if (strcmp(type,type_word)==0 || strcmp(type,type_int)==0 || strcmp(type,type_bool)==0){
-		sprintf(svb, "%f", (float)corr*(int16_t)swap1 + offs);
-        sprintf(readval, "%f", (float)swap1);
+		format_value(svb, corr*(int16_t)swap1 + offs);
+        format_value(readval, (double)swap1);
     }
 
 	if (strcmp(type,type_float)==0){
-		sprintf(svb, "%f", (float)corr*do_float(swap1, swap2, false, false) + offs);
-        sprintf(readval, "%f", (float)do_float(swap1, swap2, false, false));
+		format_value(svb, corr*do_float(swap1, swap2, false, false) + offs);
+        format_value(readval, (double)do_float(swap1, swap2, false, false));
 	}
 
 	if (strcmp(type,type_float_sw)==0){
-		sprintf(svb, "%f", (float)corr*do_float(swap1, swap2, true, false) + offs);
-        sprintf(readval, "%f", (float)do_float(swap1, swap2, true, false));
+		format_value(svb, corr*do_float(swap1, swap2, true, false) + offs);
+        format_value(readval, (double)do_float(swap1, swap2, true, false));
 	}
 
 	if (strcmp(type,type_float_sb)==0){
-		sprintf(svb, "%f", (float)corr*do_float(swap1, swap2, false, true) + offs);
-		sprintf(readval, "%f", (float)do_float(swap1, swap2, false, true));
+		format_value(svb, corr*do_float(swap1, swap2, false, true) + offs);
+		format_value(readval, (double)do_float(swap1, swap2, false, true));
 	}
 
 	if (strcmp(type,type_float_sw_sb)==0){
-		sprintf(svb, "%f", (float)corr*do_float(swap1, swap2, true, true) + offs);
-		sprintf(readval, "%f", (float)do_float(swap1, swap2, true, true));
+		format_value(svb, corr*do_float(swap1, swap2, true, true) + offs);
+		format_value(readval, (double)do_float(swap1, swap2, true, true));
 	}
 
 	if (strcmp(type,type_long)==0){
-		sprintf(svb, "%f", (float)corr*(long)do_long(swap1, swap2, false, false) + offs);
-		sprintf(readval, "%f", (float)do_long(swap1, swap2, false, false));
+		format_value(svb, corr*(long)do_long(swap1, swap2, false, false) + offs);
+		format_value(readval, (double)do_long(swap1, swap2, false, false));
 	}
 
 	if (strcmp(type,type_long_sw)==0){
-		sprintf(svb, "%f", (float)corr*(long)do_long(swap1, swap2, true, false) + offs);
-		sprintf(readval, "%f", (float)do_long(swap1, swap2, true, false));
+		format_value(svb, corr*(long)do_long(swap1, swap2, true, false) + offs);
+		format_value(readval, (double)do_long(swap1, swap2, true, false));
 	}
 
 	if (strcmp(type,type_long_sb)==0){
-		sprintf(svb, "%f", (float)corr*(long)do_long(swap1, swap2, false, true) + offs);
-		sprintf(readval, "%f", (float)do_long(swap1, swap2, false, true));
+		format_value(svb, corr*(long)do_long(swap1, swap2, false, true) + offs);
+		format_value(readval, (double)do_long(swap1, swap2, false, true));
 	}
 
 	if (strcmp(type,type_long_sw_sb)==0){
-		sprintf(svb, "%f", (float)corr*(long)do_long(swap1, swap2, true, true) + offs);
-        sprintf(readval, "%f", (float)do_long(swap1, swap2, true, true));
+		format_value(svb, corr*(long)do_long(swap1, swap2, true, true) + offs);
+        format_value(readval, (double)do_long(swap1, swap2, true, true));
 	}
 
 	if (strcmp(type,type_ulong)==0){
-		sprintf(svb, "%f", (float)corr*(unsigned long)do_ulong(swap1, swap2, false, false) + offs);
-		sprintf(readval, "%f", (float)(unsigned long)do_ulong(swap1, swap2, false, false));
+		format_value(svb, corr*(unsigned long)do_ulong(swap1, swap2, false, false) + offs);
+		format_value(readval, (double)(unsigned long)do_ulong(swap1, swap2, false, false));
 	}
 
 	if (strcmp(type,type_ulong_sw)==0){
-		sprintf(svb, "%f", (float)corr*(unsigned long)do_ulong(swap1, swap2, true, false) + offs);
-        sprintf(readval, "%f", (float)(unsigned long)do_ulong(swap1, swap2, true, false));
+		format_value(svb, corr*(unsigned long)do_ulong(swap1, swap2, true, false) + offs);
+        format_value(readval, (double)(unsigned long)do_ulong(swap1, swap2, true, false));
 	}
 
 	if (strcmp(type,type_ulong_sb)==0){
-		sprintf(svb, "%f", (float)corr*(unsigned long)do_ulong(swap1, swap2, false, true) + offs);
-		sprintf(readval, "%f", (float)(unsigned long)do_ulong(swap1, swap2, false, true));
+		format_value(svb, corr*(unsigned long)do_ulong(swap1, swap2, false, true) + offs);
+		format_value(readval, (double)(unsigned long)do_ulong(swap1, swap2, false, true));
 	}
 
 	if (strcmp(type,type_ulong_sw_sb)==0){
-		sprintf(svb, "%f", (float)corr*(unsigned long)do_ulong(swap1, swap2, true, true) + offs);
-		sprintf(readval, "%f", (float)(unsigned long)do_ulong(swap1, swap2, true, true));
+		format_value(svb, corr*(unsigned long)do_ulong(swap1, swap2, true, true) + offs);
+		format_value(readval, (double)(unsigned long)do_ulong(swap1, swap2, true, true));
 	}
 
 	if (strcmp(type,type_double)==0){
-		sprintf(svb, "%f", (float)corr*do_double(swap1, swap2, swap3, swap4, false, false) + offs);
-		sprintf(readval, "%f", (float)do_double(swap1, swap2, swap3, swap4, false, false));
+		format_value(svb, corr*do_double(swap1, swap2, swap3, swap4, false, false) + offs);
+		format_value(readval, (double)do_double(swap1, swap2, swap3, swap4, false, false));
 	}
 
 	if (strcmp(type,type_double_sw)==0){
-		sprintf(svb, "%f", (float)corr*do_double(swap1, swap2, swap3, swap4, true, false) + offs);
-		sprintf(readval, "%f", (float)do_double(swap1, swap2, swap3, swap4, true, false));
+		format_value(svb, corr*do_double(swap1, swap2, swap3, swap4, true, false) + offs);
+		format_value(readval, (double)do_double(swap1, swap2, swap3, swap4, true, false));
 	}
 
 	if (strcmp(type,type_double_sb)==0){
-		sprintf(svb, "%f", (float)corr*do_double(swap1, swap2, swap3, swap4, false, true) + offs);
-		sprintf(readval, "%f", (float)do_double(swap1, swap2, swap3, swap4, false, true));
+		format_value(svb, corr*do_double(swap1, swap2, swap3, swap4, false, true) + offs);
+		format_value(readval, (double)do_double(swap1, swap2, swap3, swap4, false, true));
 	}
 
 	if (strcmp(type,type_double_sw_sb)==0){
-		sprintf(svb, "%f", (float)corr*do_double(swap1, swap2, swap3, swap4, true, true) + offs);
-        sprintf(readval, "%f", (float)do_double(swap1, swap2, swap3, swap4, true, true));
+		format_value(svb, corr*do_double(swap1, swap2, swap3, swap4, true, true) + offs);
+        format_value(readval, (double)do_double(swap1, swap2, swap3, swap4, true, true));
 	}
 
 
@@ -690,9 +692,9 @@ static int readModbus(int i)
 	char svb[64];
 	char readval[64];
 	char ser_buffer[64];
-	float sum=0;
+	double sum=0;
 	int counter=0;
-	float avg=0;
+	double avg=0;
 
 	ret = -1;
 
@@ -741,9 +743,9 @@ static int readModbus(int i)
 
 
 
-	sprintf(ser_buffer, "%f", cl->c_data[0]);
+	format_value(ser_buffer, cl->c_data[0]);
     for (j = 1; j < cl->c_n_data; j++)
-        sprintf(ser_buffer, "%s%f", ser_buffer, cl->c_data[j]);
+        snprintf(ser_buffer + strlen(ser_buffer), sizeof ser_buffer - strlen(ser_buffer), "%f", cl->c_data[j]);
 
     if(cl->c_bit_pos>=0)
     {
@@ -765,14 +767,14 @@ static int readModbus(int i)
 
     sum = atof(shm_read->data[i].c_sum);
     sum = sum + atof(ser_buffer);
-    sprintf(shm_read->data[i].c_sum,"%f",sum);
+    format_value(shm_read->data[i].c_sum, sum);
 
     counter = shm_read->data[i].c_counter;
     counter = counter + 1;
     shm_read->data[i].c_counter =  counter;
 
     avg = sum/counter;
-    sprintf(shm_read->data[i].c_avg,"%f",avg);
+    format_value(shm_read->data[i].c_avg, avg);
 
     if(strcmp(cl->c_store_type,"avg") == 0)
         sprintf(shm_read->data[i].c_store,"%s",shm_read->data[i].c_avg);

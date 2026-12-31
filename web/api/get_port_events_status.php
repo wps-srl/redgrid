@@ -19,8 +19,7 @@ require_once __DIR__ . "/../server/db_connection.php";
 
 			$resultString="";
 			
-			//$query1="select state from rules a join events e on a.id=e.id_rule where ref_ports in (select port_name from probe where probe_id=".$id.") order by inserted_at desc limit 0,1;";
-			$query1="select state from rules a join events e on a.id=e.id_rule where ref_ports in (select port_name from probe where node_code='".db_escape($node)."' and port_name='".db_escape($port)."') order by inserted_at desc limit 0,1;";
+			$query1="select state from rules a join events e on a.id=e.id_rule where a.ref_node='".db_escape($node)."' and find_in_set('".db_escape($port)."', a.ref_ports) order by inserted_at desc, event_id desc limit 0,1;";
 			//echo $query1;
 			$ris1=@mysqli_query($conn,$query1) or die (mysqli_error($conn));
 			$num=mysqli_num_rows($ris1);

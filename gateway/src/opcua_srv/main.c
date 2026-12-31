@@ -25,6 +25,7 @@
 
 #include "iniparser.h"
 #include "shmlib.h"
+#include "../shmlib/format_value.h"
 
 
 
@@ -108,7 +109,7 @@ typedef struct    // MODBUS READING DATA STRUCTURE, contains the fields for both
     uint8_t c_function, c_nspace;
     char c_identifier[128];
     char c_type[5]; //hex= hexadecimal dec=decimal --> needed when extracting bits
-    float c_corr, c_offset;
+    double c_corr, c_offset;
     char c_data[32];   // last reading array
     uint64_t c_value;   // value to write
     double c_real;      // value to write, with decimals
@@ -152,7 +153,8 @@ void writeLog(char* string, int type)
 
 
         fp = fopen(log_path, "a");
-        fprintf(fp, stringToWrite);
+        if (fp == NULL) return; // the log folder is missing
+        fputs(stringToWrite, fp);
         fclose(fp);
     }
 
@@ -493,13 +495,13 @@ static int conv_type(UA_Variant *val, cycle_line *cl ){
 
     if(val->type == &UA_TYPES[UA_TYPES_DOUBLE])
     {
-        sprintf(cl->c_data,"%f", *(UA_Double*)val->data);
+        format_value(cl->c_data, *(UA_Double*)val->data);
         ret=1;
     }
 
     if(val->type == &UA_TYPES[UA_TYPES_FLOAT])
     {
-        sprintf(cl->c_data,"%f", *(UA_Float*)val->data);
+        format_value(cl->c_data, *(UA_Float*)val->data);
         ret=1;
     }
 
@@ -677,9 +679,9 @@ static int readValue(int i)
 
 
     int ret;
-    float sum=0;
+    double sum=0;
     int counter=0;
-    float avg=0;
+    double avg=0;
 
     ret = -1;
 
@@ -721,14 +723,14 @@ static int readValue(int i)
 
     sum = atof(shm_read->data[i].c_sum);
     sum = sum + atof(cl->c_data);
-    sprintf(shm_read->data[i].c_sum,"%f",sum);
+    format_value(shm_read->data[i].c_sum, sum);
 
     counter = shm_read->data[i].c_counter;
     counter = counter + 1;
     shm_read->data[i].c_counter =  counter;
 
     avg = sum/counter;
-    sprintf(shm_read->data[i].c_avg,"%f",avg);
+    format_value(shm_read->data[i].c_avg, avg);
 
     if(strcmp(cl->c_store_type,"avg") == 0)
         sprintf(shm_read->data[i].c_store,"%s",shm_read->data[i].c_avg);
